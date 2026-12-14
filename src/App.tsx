@@ -1,22 +1,49 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AppHeader, MobileNav } from './components/AppHeader'
 import { HistoryView } from './components/HistoryView'
 import { MapCanvas } from './components/MapCanvas'
 import { RecordingPanel } from './components/RecordingPanel'
 import { STARTER_JOURNEYS } from './data/demo'
 import { useJourneyRecorder } from './hooks/useJourneyRecorder'
-import { clearJourneys, loadJourneys, saveJourneys } from './lib/storage'
+import { mergeRecoveredDraft } from './lib/journey'
+import { clearDraft, loadDraft, loadJourneys, saveJourneys } from './lib/storage'
 import type { AppView, Journey, JourneyMode } from './types'
+
+interface InitialState {
+  journeys: Journey[]
+  recovered: boolean
+}
+
+// 副作用を持たない初期化。StrictMode で二重に呼ばれても結果は同じになる。
+function readInitialState(): InitialState {
+  const saved = loadJourneys()
+  const merged = mergeRecoveredDraft(saved ?? [], loadDraft())
+  if (merged) return { journeys: merged, recovered: true }
+  // 一度も保存していない端末だけサンプルを表示する。全件削除後は空のまま。
+  return { journeys: saved ?? STARTER_JOURNEYS, recovered: false }
+}
 
 function App() {
   const [activeView, setActiveView] = useState<AppView>('map')
   const [mode, setMode] = useState<JourneyMode>('road')
-  const [journeys, setJourneys] = useState<Journey[]>(() => {
-    const saved = loadJourneys()
-    return saved.length > 0 ? saved : STARTER_JOURNEYS
-  })
+  const [initialState] = useState(readInitialState)
+  const [journeys, setJourneys] = useState<Journey[]>(initialState.journeys)
   const [focusJourneyId, setFocusJourneyId] = useState('')
   const [notice, setNotice] = useState('')
+
+  // 前回終了できなかった記録を本保存へ移し、一時保存を消す（何度実行しても同じ結果）。
+  useEffect(() => {
+    if (!initialState.recovered) {
+      clearDraft()
+      return
+    }
+    if (saveJourneys(initialState.journeys)) {
+      clearDraft()
+      setNotice('前回終了できなかった記録を復元して保存しました。')
+    } else {
+      setNotice('前回の記録を復元しましたが、端末へ保存できませんでした。空き容量やブラウザ設定をご確認ください。')
+    }
+  }, [initialState])
   const [menuOpen, setMenuOpen] = useState(false)
 
   const persist = useCallback((nextJourneys: Journey[]) => {
@@ -68,10 +95,11 @@ function App() {
 
   const clearAll = () => {
     if (!window.confirm('すべての記録をこの端末から削除します。この操作は元に戻せません。続けますか？')) return
-    clearJourneys()
+    // キーを消すと次回起動時にサンプルが再表示されるため、空の一覧として保存する。
+    const stored = saveJourneys([])
     setJourneys([])
     setFocusJourneyId('')
-    setNotice('すべての記録を削除しました。')
+    setNotice(stored ? 'すべての記録を削除しました。' : 'この画面からは削除しましたが、端末の保存領域を更新できませんでした。')
   }
 
   const exportJourneys = () => {
@@ -135,6 +163,7 @@ function App() {
             status={recorder.status}
             active={recorder.active}
             errorMessage={recorder.errorMessage}
+            warningMessage={recorder.warningMessage}
             onStartGps={recorder.startGps}
             onFinish={recorder.finish}
             onDismissError={recorder.dismissError}

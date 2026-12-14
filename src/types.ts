@@ -22,6 +22,7 @@ export interface Journey {
 }
 
 export interface ActiveJourney {
+  id: string
   mode: JourneyMode
   source: JourneySource
   startedAt: number
