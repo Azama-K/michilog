@@ -300,6 +300,25 @@ a:focus-visible {
 
 .map-recenter-control:hover { color: var(--visited); background: #f4f8ff; }
 
+.map-follow-button {
+  position: absolute;
+  z-index: 8;
+  top: 176px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--ink);
+  color: #ffffff;
+  box-shadow: var(--shadow-soft);
+  font-size: 13px;
+  font-weight: 800;
+}
+
 .map-tile-error {
   position: absolute;
   z-index: 12;
@@ -584,6 +603,7 @@ a:focus-visible {
   .leaflet-top.leaflet-right { top: 72px; right: 10px; }
   .leaflet-container .leaflet-control-zoom a { width: 44px; height: 44px; }
   .map-recenter-control { top: 178px; right: 20px; width: 45px; height: 45px; }
+  .map-follow-button { top: 233px; right: 12px; min-height: 42px; font-size: 12px; }
   .map-legend { left: 12px; bottom: 94px; padding: 11px 13px; font-size: 11px; }
 
   .recording-dock { bottom: 16px; width: min(310px, calc(100% - 64px)); }

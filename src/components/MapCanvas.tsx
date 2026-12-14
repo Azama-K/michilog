@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { LatLngExpression, LatLngTuple } from 'leaflet'
 import {
   AttributionControl,
@@ -8,6 +8,7 @@ import {
   TileLayer,
   ZoomControl,
   useMap,
+  useMapEvent,
 } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { MODE_COLORS, RECORDING_COLOR } from '../lib/modeColors'
@@ -30,20 +31,63 @@ function toLatLngs(points: TrackPoint[]): LatLngTuple[] {
   return points.map((point) => [point.latitude, point.longitude])
 }
 
-function ViewportController({ points, focusRequest }: { points: TrackPoint[]; focusRequest: number }) {
-  const map = useMap()
+/** 記録中に追従するときの最低ズーム */
+const FOLLOW_MIN_ZOOM = 15
 
+interface ViewportControllerProps {
+  activePoints: TrackPoint[]
+  overviewPoints: TrackPoint[]
+  focusRequest: number
+  following: boolean
+  onUserDrag: () => void
+}
+
+function ViewportController({
+  activePoints,
+  overviewPoints,
+  focusRequest,
+  following,
+  onUserDrag,
+}: ViewportControllerProps) {
+  const map = useMap()
+  const hasActive = activePoints.length > 0
+  const latest = activePoints.at(-1)
+  // 追従を始めた直後だけズームを合わせ、その後は利用者のズームを保つ
+  const needsZoomRef = useRef(true)
+
+  // dragstart は利用者の操作でだけ発生する（プログラムによる移動では発生しない）
+  useMapEvent('dragstart', onUserDrag)
+
+  // 記録していないとき: 選択中の記録、または通った道全体を収める
   useEffect(() => {
-    if (points.length === 0) {
+    if (hasActive) return
+    needsZoomRef.current = true
+    if (overviewPoints.length === 0) {
       map.setView(DEFAULT_CENTER, 12, { animate: true })
       return
     }
-    if (points.length === 1) {
-      map.setView([points[0].latitude, points[0].longitude], 16, { animate: true })
+    if (overviewPoints.length === 1) {
+      map.setView([overviewPoints[0].latitude, overviewPoints[0].longitude], 16, { animate: true })
       return
     }
-    map.fitBounds(toLatLngs(points), { animate: true, maxZoom: 16, padding: [56, 56] })
-  }, [focusRequest, map, points])
+    map.fitBounds(toLatLngs(overviewPoints), { animate: true, maxZoom: 16, padding: [56, 56] })
+  }, [focusRequest, hasActive, map, overviewPoints])
+
+  useEffect(() => {
+    if (!following) needsZoomRef.current = true
+  }, [following])
+
+  // 記録中: 追従している間だけ現在地へ移動する。ドラッグ後は地図を動かさない
+  useEffect(() => {
+    if (!latest || !following) return
+    const target: LatLngTuple = [latest.latitude, latest.longitude]
+    if (needsZoomRef.current) {
+      needsZoomRef.current = false
+      map.setView(target, Math.max(map.getZoom(), FOLLOW_MIN_ZOOM), { animate: true })
+      return
+    }
+    map.panTo(target, { animate: true })
+  }, [focusRequest, following, latest, map])
 
   return null
 }
@@ -63,9 +107,14 @@ export function MapCanvas({
     [focusJourneyId, journeys],
   )
   const allCoveragePoints = useMemo(() => journeys.flatMap((journey) => journey.points), [journeys])
-  const focusPoints = activePoints.length > 0
-    ? activePoints
-    : focusJourney?.points ?? allCoveragePoints
+  const overviewPoints = focusJourney?.points ?? allCoveragePoints
+  const [following, setFollowing] = useState(true)
+  const isFollowPaused = isRecording && activePoints.length > 0 && !following
+
+  // 記録を始めるたびに現在地への追従を再開する
+  useEffect(() => {
+    if (isRecording) setFollowing(true)
+  }, [isRecording])
   const activeLatLngs = useMemo(() => toLatLngs(activePoints), [activePoints])
 
   return (
@@ -95,7 +144,15 @@ export function MapCanvas({
         />
         <ZoomControl position="topright" />
         <AttributionControl position="bottomright" prefix={false} />
-        <ViewportController points={focusPoints} focusRequest={focusRequest} />
+        <ViewportController
+          activePoints={activePoints}
+          overviewPoints={overviewPoints}
+          focusRequest={focusRequest}
+          following={following}
+          onUserDrag={() => {
+            if (isRecording) setFollowing(false)
+          }}
+        />
 
         {journeys.map((journey) => {
           const positions = toLatLngs(journey.points)
@@ -153,12 +210,28 @@ export function MapCanvas({
       <button
         className="map-recenter-control"
         type="button"
-        onClick={() => setFocusRequest((current) => current + 1)}
-        aria-label="通った道を地図に収める"
-        title="通った道をすべて表示"
+        onClick={() => {
+          if (isRecording) setFollowing(true)
+          setFocusRequest((current) => current + 1)
+        }}
+        aria-label={isRecording ? '現在地を地図の中心に戻す' : '通った道を地図に収める'}
+        title={isRecording ? '現在地に戻る' : '通った道をすべて表示'}
       >
         <Icon name="location" />
       </button>
+      {isFollowPaused ? (
+        <button
+          className="map-follow-button"
+          type="button"
+          onClick={() => {
+            setFollowing(true)
+            setFocusRequest((current) => current + 1)
+          }}
+        >
+          <Icon name="location" size={17} />
+          現在地に戻る
+        </button>
+      ) : null}
       {tileStatus === 'error' ? (
         <p className="map-tile-error" role="status">背景地図を読み込めません。インターネット接続をご確認ください。</p>
       ) : null}
