@@ -12,6 +12,9 @@
   --line: #d9e0e8;
   --line-strong: #c5cfda;
   --visited: #1769f4;
+  --mode-road: #1769f4;
+  --mode-walk: #16a34a;
+  --mode-rail: #8b3fd9;
   --recording: #ff6248;
   --recording-deep: #e94f38;
   --shadow: 0 16px 44px rgba(18, 42, 76, 0.15);
@@ -191,6 +194,17 @@ a:focus-visible {
   color: #ffffff;
   box-shadow: 0 5px 12px rgba(23, 105, 244, 0.22);
 }
+.mode-switch button.is-active.is-road { border-color: var(--mode-road); background: var(--mode-road); }
+.mode-switch button.is-active.is-walk {
+  border-color: var(--mode-walk);
+  background: var(--mode-walk);
+  box-shadow: 0 5px 12px rgba(22, 163, 74, 0.22);
+}
+.mode-switch button.is-active.is-rail {
+  border-color: var(--mode-rail);
+  background: var(--mode-rail);
+  box-shadow: 0 5px 12px rgba(139, 63, 217, 0.22);
+}
 
 .mobile-mode-switch { display: none; }
 
@@ -262,7 +276,9 @@ a:focus-visible {
 
 .map-legend span { display: flex; align-items: center; gap: 10px; }
 .map-legend i { width: 29px; height: 5px; border-radius: 5px; }
-.legend-visited { background: var(--visited); }
+.legend-road { background: var(--mode-road); }
+.legend-walk { background: var(--mode-walk); }
+.legend-rail { background: var(--mode-rail); }
 .legend-recording { background: var(--recording); }
 
 .map-recenter-control {
@@ -512,8 +528,9 @@ a:focus-visible {
 }
 .history-main-action:hover { background: #f5f9ff; }
 .journey-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; background: #eaf2ff; color: var(--visited); }
-.journey-icon.is-walk { background: #eef7ef; color: #278447; }
-.journey-icon.is-rail { background: #eaf8f6; color: #078b83; }
+.journey-icon.is-road { background: #eaf2ff; color: var(--mode-road); }
+.journey-icon.is-walk { background: #eaf7ee; color: var(--mode-walk); }
+.journey-icon.is-rail { background: #f3ecfc; color: var(--mode-rail); }
 .history-copy { display: grid; min-width: 0; gap: 4px; }
 .history-copy strong { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .history-copy small { color: var(--ink-soft); font-size: 10px; }

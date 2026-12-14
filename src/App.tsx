@@ -81,7 +81,7 @@ function App() {
     setFocusJourneyId(journey.id)
     setMode(journey.mode)
     setActiveView('map')
-    setNotice(`${journey.name}の区間を中心に表示しました。通った道はすべて青で残ります。`)
+    setNotice(`${journey.name}の区間を中心に表示しました。通った道は車・徒歩・電車の色分けで残ります。`)
   }
 
   const deleteJourney = (journeyId: string) => {
@@ -129,7 +129,7 @@ function App() {
       {menuOpen ? (
         <aside className="mobile-menu-panel" aria-label="設定とデータ">
           <h2>設定とデータ</h2>
-          <p>通った区間はこの端末だけに保存されます。現在は道路への自動吸着をせず、GPSの軌跡をそのまま青く残します。</p>
+          <p>通った区間はこの端末だけに保存されます。現在は道路への自動吸着をせず、GPSの軌跡をそのまま交通手段ごとの色で残します。</p>
           <dl>
             <div><dt>保存済み</dt><dd>{journeys.length}件</dd></div>
             <div><dt>累計距離</dt><dd>{(coverageDistance / 1000).toFixed(1)}km</dd></div>

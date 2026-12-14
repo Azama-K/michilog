@@ -10,6 +10,7 @@ import {
   useMap,
 } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
+import { MODE_COLORS, RECORDING_COLOR } from '../lib/modeColors'
 import type { Journey, JourneyMode, TrackPoint } from '../types'
 import { Icon } from './Icon'
 import { ModeSwitch } from './ModeSwitch'
@@ -104,7 +105,7 @@ export function MapCanvas({
               key={journey.id}
               positions={positions}
               pathOptions={{
-                color: '#1769f4',
+                color: MODE_COLORS[journey.mode],
                 lineCap: 'round',
                 lineJoin: 'round',
                 opacity: 0.9,
@@ -118,7 +119,7 @@ export function MapCanvas({
           <Polyline
             positions={activeLatLngs}
             pathOptions={{
-              color: '#ff6248',
+              color: RECORDING_COLOR,
               lineCap: 'round',
               lineJoin: 'round',
               opacity: 1,
@@ -132,7 +133,7 @@ export function MapCanvas({
             <CircleMarker
               center={[activePoints[0].latitude, activePoints[0].longitude]}
               radius={6}
-              pathOptions={{ color: '#ffffff', fillColor: '#ff6248', fillOpacity: 1, weight: 3 }}
+              pathOptions={{ color: '#ffffff', fillColor: RECORDING_COLOR, fillOpacity: 1, weight: 3 }}
             />
             <CircleMarker
               center={[activePoints.at(-1)!.latitude, activePoints.at(-1)!.longitude]}
@@ -144,7 +145,9 @@ export function MapCanvas({
       </MapContainer>
 
       <div className="map-legend" aria-label="地図の凡例">
-        <span><i className="legend-visited" />通った道</span>
+        <span><i className="legend-road" />車</span>
+        <span><i className="legend-walk" />徒歩</span>
+        <span><i className="legend-rail" />電車</span>
         <span><i className="legend-recording" />記録中</span>
       </div>
       <button

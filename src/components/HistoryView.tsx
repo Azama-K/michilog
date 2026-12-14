@@ -38,7 +38,7 @@ export function HistoryView({ journeys, onSelect, onDelete, onClear, onExport }:
       <section className="history-intro">
         <div>
           <h1>通過記録</h1>
-          <p>青い地図を作っている元データです。選ぶとその区間を地図の中心に表示します。</p>
+          <p>地図に描く通った道の元データです。選ぶとその区間を地図の中心に表示します。</p>
         </div>
         <button className="export-button" type="button" onClick={onExport} disabled={journeys.length === 0}>
           <Icon name="download" size={19} />
