@@ -427,6 +427,7 @@ a:focus-visible {
 
 .mobile-menu-panel h2 { margin: 0; font-size: 19px; }
 .mobile-menu-panel p { margin: 0; color: var(--ink-soft); font-size: 12px; line-height: 1.7; }
+.mobile-menu-panel .mobile-menu-note { padding: 9px 11px; border-radius: 9px; background: #fff7e0; color: #5c4300; font-size: 11px; line-height: 1.6; }
 .mobile-menu-panel dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 2px 0; }
 .mobile-menu-panel dl div { padding: 10px; border-radius: 9px; background: var(--mist); }
 .mobile-menu-panel dt { color: var(--ink-soft); font-size: 10px; font-weight: 700; }

@@ -49,7 +49,7 @@ export function HistoryView({ journeys, onSelect, onDelete, onClear, onExport }:
       <section className="history-summary" aria-label="履歴の集計">
         <div><strong>{filteredJourneys.length}</strong><span>件の記録</span></div>
         <div><strong>{formatDistance(totalDistance)}</strong><span>通った距離</span></div>
-        <div className="history-privacy"><Icon name="lock" size={18} /><span>サーバー送信なし</span></div>
+        <div className="history-privacy" title="背景地図の取得では、表示範囲がOpenStreetMapに伝わります"><Icon name="lock" size={18} /><span>記録は端末内だけ</span></div>
       </section>
 
       <div className="history-toolbar">
