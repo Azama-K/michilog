@@ -78,8 +78,8 @@ describe('recording draft storage', () => {
   it('round-trips an in-progress recording', () => {
     const storage = new MemoryStorage()
     const active = {
-      ...createActiveJourney('walk', 'gps', 1_000),
-      points: [{ latitude: 35.68, longitude: 139.76, timestamp: 2_000 }],
+      ...createActiveJourney('walk', 'gps', Date.UTC(2026, 0, 1)),
+      points: [{ latitude: 35.68, longitude: 139.76, timestamp: Date.UTC(2026, 0, 1, 0, 0, 2) }],
       distanceMeters: 0,
       durationSeconds: 1,
       currentSpeedKmh: 4,

@@ -1,4 +1,5 @@
-import type { ActiveJourney, Journey, JourneyMode, JourneySource, TrackPoint } from '../types'
+import type { ActiveJourney, Journey } from '../types'
+import { sanitizeActiveJourney, sanitizeJourney, sanitizeJourneyList } from './validation'
 
 export const STORAGE_KEY = 'michilog:journeys:v1'
 export const DRAFT_STORAGE_KEY = 'michilog:active:v1'
@@ -15,48 +16,11 @@ export interface StorageLike {
   removeItem(key: string): void
 }
 
-const isFiniteNumber = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isFinite(value)
+/** 検証して組み立て直した記録だけを通す型ガード */
+export const isJourney = (value: unknown): value is Journey => sanitizeJourney(value) !== null
 
-const isMode = (value: unknown): value is JourneyMode => value === 'road' || value === 'walk' || value === 'rail'
-const isSource = (value: unknown): value is JourneySource => value === 'gps' || value === 'demo'
-
-function isTrackPoint(value: unknown): value is TrackPoint {
-  if (!value || typeof value !== 'object') return false
-  const point = value as Record<string, unknown>
-  return (
-    isFiniteNumber(point.latitude) &&
-    point.latitude >= -90 &&
-    point.latitude <= 90 &&
-    isFiniteNumber(point.longitude) &&
-    point.longitude >= -180 &&
-    point.longitude <= 180 &&
-    isFiniteNumber(point.timestamp)
-  )
-}
-
-export function isJourney(value: unknown): value is Journey {
-  if (!value || typeof value !== 'object') return false
-  const journey = value as Record<string, unknown>
-  return (
-    typeof journey.id === 'string' &&
-    journey.id.length > 0 &&
-    typeof journey.name === 'string' &&
-    journey.name.length > 0 &&
-    isMode(journey.mode) &&
-    isSource(journey.source) &&
-    typeof journey.startedAt === 'string' &&
-    !Number.isNaN(Date.parse(journey.startedAt)) &&
-    typeof journey.endedAt === 'string' &&
-    !Number.isNaN(Date.parse(journey.endedAt)) &&
-    isFiniteNumber(journey.distanceMeters) &&
-    journey.distanceMeters >= 0 &&
-    isFiniteNumber(journey.durationSeconds) &&
-    journey.durationSeconds >= 0 &&
-    Array.isArray(journey.points) &&
-    journey.points.every(isTrackPoint)
-  )
-}
+/** 検証して組み立て直した記録中データだけを通す型ガード */
+export const isActiveJourney = (value: unknown): value is ActiveJourney => sanitizeActiveJourney(value) !== null
 
 function getBrowserStorage(): StorageLike | null {
   try {
@@ -83,7 +47,7 @@ export function loadJourneys(storage: StorageLike | null = getBrowserStorage()):
   try {
     const parsed = JSON.parse(raw) as Partial<JourneyStore>
     if (parsed.version !== STORAGE_VERSION || !Array.isArray(parsed.journeys)) return []
-    return parsed.journeys.filter(isJourney)
+    return sanitizeJourneyList(parsed.journeys)
   } catch {
     return []
   }
@@ -118,24 +82,6 @@ interface DraftStore {
   active: ActiveJourney
 }
 
-export function isActiveJourney(value: unknown): value is ActiveJourney {
-  if (!value || typeof value !== 'object') return false
-  const active = value as Record<string, unknown>
-  return (
-    typeof active.id === 'string' &&
-    active.id.length > 0 &&
-    isMode(active.mode) &&
-    isSource(active.source) &&
-    isFiniteNumber(active.startedAt) &&
-    isFiniteNumber(active.distanceMeters) &&
-    active.distanceMeters >= 0 &&
-    isFiniteNumber(active.durationSeconds) &&
-    active.durationSeconds >= 0 &&
-    Array.isArray(active.points) &&
-    active.points.every(isTrackPoint)
-  )
-}
-
 /** 記録中のデータを一時保存する。タブの再読み込みや強制終了から復元するため。 */
 export function saveDraft(active: ActiveJourney, storage: StorageLike | null = getBrowserStorage()): boolean {
   if (!storage) return false
@@ -154,8 +100,8 @@ export function loadDraft(storage: StorageLike | null = getBrowserStorage()): Ac
     const raw = storage.getItem(DRAFT_STORAGE_KEY)
     if (!raw) return null
     const parsed = JSON.parse(raw) as Partial<DraftStore>
-    if (parsed.version !== STORAGE_VERSION || !isActiveJourney(parsed.active)) return null
-    return { ...parsed.active, currentSpeedKmh: 0 }
+    if (parsed.version !== STORAGE_VERSION) return null
+    return sanitizeActiveJourney(parsed.active)
   } catch {
     return null
   }
