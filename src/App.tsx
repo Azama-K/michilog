@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppHeader, MobileNav } from './components/AppHeader'
 import { HistoryView } from './components/HistoryView'
 import { MapCanvas } from './components/MapCanvas'
@@ -6,7 +6,17 @@ import { RecordingPanel } from './components/RecordingPanel'
 import { STARTER_JOURNEYS } from './data/demo'
 import { useJourneyRecorder } from './hooks/useJourneyRecorder'
 import { mergeRecoveredDraft } from './lib/journey'
-import { clearDraft, loadDraft, loadJourneys, saveJourneys } from './lib/storage'
+import {
+  BackupFormatError,
+  MAX_BACKUP_BYTES,
+  clearDraft,
+  isSampleJourneyId,
+  loadDraft,
+  loadJourneys,
+  mergeJourneys,
+  parseBackup,
+  saveJourneys,
+} from './lib/storage'
 import type { AppView, Journey, JourneyMode } from './types'
 
 interface InitialState {
@@ -28,6 +38,11 @@ function App() {
   const [mode, setMode] = useState<JourneyMode>('road')
   const [initialState] = useState(readInitialState)
   const [journeys, setJourneys] = useState<Journey[]>(initialState.journeys)
+  // ファイルの読み込みを待つ間に記録が増えても取りこぼさないよう、最新の一覧を参照できるようにする
+  const journeysRef = useRef(journeys)
+  useEffect(() => {
+    journeysRef.current = journeys
+  }, [journeys])
   const [focusJourneyId, setFocusJourneyId] = useState('')
   const [notice, setNotice] = useState('')
 
@@ -113,6 +128,38 @@ function App() {
     setNotice('バックアップを書き出しました。')
   }
 
+  const importJourneys = async (file: File) => {
+    setMenuOpen(false)
+    if (file.size > MAX_BACKUP_BYTES) {
+      setNotice('ファイルが大きすぎるため読み込めませんでした（上限20MB）。')
+      return
+    }
+    try {
+      const { journeys: incoming, invalidCount } = parseBackup(await file.text())
+      // 一度も保存していない端末では、表示中のサンプル経路を取り込み先に含めない
+      const current = journeysRef.current
+      const base = loadJourneys() === null ? current.filter((journey) => !isSampleJourneyId(journey.id)) : current
+      const result = mergeJourneys(base, incoming)
+      if (result.added > 0) {
+        if (!saveJourneys(result.journeys)) {
+          setNotice('端末の保存領域が足りないため、読み込んだ記録を保存できませんでした。')
+          return
+        }
+        setJourneys(result.journeys)
+        setFocusJourneyId('')
+        setActiveView('map')
+      }
+      const details = [
+        result.duplicates > 0 ? `既にある${result.duplicates}件は重複のため省略` : '',
+        invalidCount > 0 ? `形式が正しくない${invalidCount}件は読み飛ばし` : '',
+        result.overLimit > 0 ? `件数の上限を超えた${result.overLimit}件は追加せず` : '',
+      ].filter(Boolean).join('、')
+      setNotice(`${result.added}件の記録を読み込みました。${details ? `（${details}）` : ''}`)
+    } catch (error) {
+      setNotice(error instanceof BackupFormatError ? error.message : 'ファイルを読み込めませんでした。')
+    }
+  }
+
   return (
     <div className="app-shell">
       <AppHeader
@@ -139,6 +186,7 @@ function App() {
           </dl>
           <button type="button" onClick={() => { setMenuOpen(false); recorder.startDemo() }} disabled={isRecording}>動作確認用のデモ記録</button>
           <button type="button" onClick={exportJourneys} disabled={journeys.length === 0}>JSONでバックアップ</button>
+          <ImportButton className="menu-secondary-button" onFile={importJourneys} />
           <button type="button" onClick={() => changeView('history')}>履歴を開く</button>
           <button className="mobile-menu-close" type="button" onClick={() => setMenuOpen(false)}>閉じる</button>
         </aside>
@@ -151,6 +199,7 @@ function App() {
           onDelete={deleteJourney}
           onClear={clearAll}
           onExport={exportJourneys}
+          importButton={<ImportButton className="export-button is-secondary" onFile={importJourneys} />}
         />
       ) : (
         <main className="map-view">
@@ -186,6 +235,30 @@ function App() {
         onSettings={() => setMenuOpen((current) => !current)}
       />
     </div>
+  )
+}
+
+/** バックアップJSONを選ぶボタン。ファイルは端末内で読むだけで、どこにも送らない。 */
+function ImportButton({ className, onFile }: { className: string; onFile: (file: File) => void }) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  return (
+    <>
+      <button className={className} type="button" onClick={() => inputRef.current?.click()}>
+        バックアップを読み込む
+      </button>
+      <input
+        ref={inputRef}
+        type="file"
+        accept="application/json,.json"
+        hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0]
+          // 同じファイルをもう一度選べるように値を戻す
+          event.target.value = ''
+          if (file) onFile(file)
+        }}
+      />
+    </>
   )
 }
 
