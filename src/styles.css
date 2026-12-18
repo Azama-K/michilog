@@ -445,11 +445,15 @@ a:focus-visible {
 .mobile-menu-panel .mobile-menu-close { border-color: var(--line); background: var(--paper); color: var(--ink); }
 
 .notice-toast {
+  /* 画面下の記録ボタンと重ならないよう、ヘッダーのすぐ下の中央に出す */
   position: fixed;
   z-index: 100;
-  right: 22px;
-  bottom: 22px;
+  top: 86px;
+  right: 0;
+  left: 0;
+  width: fit-content;
   max-width: min(440px, calc(100vw - 44px));
+  margin: 0 auto;
   padding: 13px 17px;
   border: 1px solid #19345e;
   border-radius: 10px;
@@ -645,7 +649,7 @@ a:focus-visible {
   .mobile-nav button.is-active::after { background: var(--visited); }
   .mobile-nav svg { width: 24px; height: 24px; }
 
-  .notice-toast { right: 12px; bottom: calc(82px + env(safe-area-inset-bottom)); left: 12px; max-width: none; }
+  .notice-toast { top: calc(70px + env(safe-area-inset-top)); max-width: calc(100vw - 24px); }
 
   .history-view { width: 100%; min-height: calc(100dvh - 136px); padding: 28px 15px 42px; }
   .history-intro { display: grid; gap: 17px; margin-bottom: 20px; }

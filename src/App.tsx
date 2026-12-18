@@ -46,6 +46,13 @@ function App() {
   const [focusJourneyId, setFocusJourneyId] = useState('')
   const [notice, setNotice] = useState('')
 
+  // 通知は読み終える程度の時間で自動的に消す（長い文ほど長く表示する）
+  useEffect(() => {
+    if (!notice) return
+    const timer = window.setTimeout(() => setNotice(''), Math.min(12_000, 4_000 + notice.length * 60))
+    return () => window.clearTimeout(timer)
+  }, [notice])
+
   // 前回終了できなかった記録を本保存へ移し、一時保存を消す（何度実行しても同じ結果）。
   useEffect(() => {
     if (!initialState.recovered) {
