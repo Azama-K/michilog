@@ -31,6 +31,11 @@ export function RecordingPanel({ status, active, errorMessage, warningMessage, o
           記録中 · {formatDistance(active.distanceMeters)} · {formatDuration(active.durationSeconds)}
         </p>
       ) : null}
+      {status === 'recording' && active?.waitingForAccuracy ? (
+        <p className="recording-live-status is-weak" role="status">
+          GPSの精度を待っています{active.latestAccuracyMeters != null ? `（誤差 約${Math.round(active.latestAccuracyMeters)}m）` : ''}
+        </p>
+      ) : null}
       <button
         className={`primary-record-button ${isActive ? 'is-recording' : ''}`}
         type="button"

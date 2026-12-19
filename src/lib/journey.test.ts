@@ -49,3 +49,34 @@ describe('draft recovery', () => {
     expect(mergeRecoveredDraft([saved], draft)).toBeNull()
   })
 })
+
+describe('saving with GPS cleanup', () => {
+  // 北へ10mずつまっすぐ進む21点
+  const straight = Array.from({ length: 21 }, (_, index) => ({
+    latitude: 35.68 + (index * 10) / 111_320,
+    longitude: 139.76,
+    timestamp: Date.UTC(2026, 11, 1, 0, 0, index * 2),
+    accuracy: 5,
+  }))
+  const recording = (source: 'gps' | 'demo') => ({
+    ...createActiveJourney('road', source, Date.UTC(2026, 11, 1)),
+    points: straight,
+    distanceMeters: 200,
+    durationSeconds: 40,
+  })
+
+  it('does not save a single point, which cannot form a line', () => {
+    const single = { ...recording('gps'), points: straight.slice(0, 1) }
+    expect(toJourney(single, Date.UTC(2026, 11, 1, 0, 1))).toBeNull()
+  })
+
+  it('thins a straight GPS track to its ends but keeps the measured distance', () => {
+    const journey = toJourney(recording('gps'), Date.UTC(2026, 11, 1, 0, 1))!
+    expect(journey.points).toEqual([straight[0], straight[20]])
+    expect(journey.distanceMeters).toBe(200)
+  })
+
+  it('keeps demo tracks as they are', () => {
+    expect(toJourney(recording('demo'), Date.UTC(2026, 11, 1, 0, 1))!.points).toHaveLength(21)
+  })
+})

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { DEMO_TRACKS } from '../data/demo'
 import { calculateSpeedKmh, distanceBetween } from '../lib/geo'
-import { createActiveJourney, toJourney } from '../lib/journey'
+import { MIN_SAVED_POINTS, createActiveJourney, toJourney } from '../lib/journey'
+import { FILTER_PROFILES, evaluatePoint } from '../lib/trackFilter'
 import { clearDraft, saveDraft } from '../lib/storage'
 import type { ActiveJourney, Journey, JourneyMode, RecorderStatus, TrackPoint } from '../types'
 
@@ -84,7 +85,13 @@ export function useJourneyRecorder({ mode, onSave }: UseJourneyRecorderOptions) 
     if (!journey) {
       clearDraft()
       setStatus('error')
-      setErrorMessage('位置を取得できなかったため、記録は保存しませんでした。')
+      setErrorMessage(
+        current && current.points.length > 0 && current.points.length < MIN_SAVED_POINTS
+          ? '移動がほとんど記録されなかったため、保存しませんでした。'
+          : current?.latestAccuracyMeters != null
+            ? 'GPSの精度が低い状態が続いたため、記録は保存しませんでした。空が開けた場所でお試しください。'
+            : '位置を取得できなかったため、記録は保存しませんでした。',
+      )
       return
     }
 
@@ -95,17 +102,36 @@ export function useJourneyRecorder({ mode, onSave }: UseJourneyRecorderOptions) 
   }, [onSave, stopResources])
 
   const appendPoint = useCallback((point: TrackPoint) => {
+    const countBefore = activeRef.current?.points.length ?? 0
     updateActive((current) => {
       const previous = current.points.at(-1)
+      const accuracy = typeof point.accuracy === 'number' ? point.accuracy : null
+      // デモ記録は既知の経路なので、GPS用のノイズ除去を通さない
+      const decision = current.source === 'gps'
+        ? evaluatePoint(previous, point, FILTER_PROFILES[current.mode])
+        : 'accepted'
+      if (decision !== 'accepted') {
+        return {
+          ...current,
+          latestAccuracyMeters: accuracy,
+          waitingForAccuracy: decision === 'low-accuracy',
+          // 停止中のふらつきは「止まっている」とみなす
+          currentSpeedKmh: decision === 'too-close' ? 0 : current.currentSpeedKmh,
+        }
+      }
       const addedDistance = previous ? distanceBetween(previous, point) : 0
       return {
         ...current,
         points: [...current.points, point],
         distanceMeters: current.distanceMeters + addedDistance,
         currentSpeedKmh: calculateSpeedKmh(previous, point),
+        latestAccuracyMeters: accuracy,
+        waitingForAccuracy: false,
       }
     })
-    persistDraft(activeRef.current?.points.length === 1)
+    const countAfter = activeRef.current?.points.length ?? 0
+    // 採用した点があるときだけ一時保存する。最初の点はすぐに保存する。
+    if (countAfter > countBefore) persistDraft(countAfter === 1)
   }, [persistDraft, updateActive])
 
   const startGps = useCallback(() => {

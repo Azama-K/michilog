@@ -136,5 +136,16 @@ export function sanitizeActiveJourney(value: unknown): ActiveJourney | null {
   if (!isInRange(durationSeconds, 0, MAX_DURATION_SECONDS)) return null
   const points = sanitizePoints(value.points)
   if (!points) return null
-  return { id, mode, source, startedAt, points, distanceMeters, durationSeconds, currentSpeedKmh: 0 }
+  return {
+    id,
+    mode,
+    source,
+    startedAt,
+    points,
+    distanceMeters,
+    durationSeconds,
+    currentSpeedKmh: 0,
+    latestAccuracyMeters: null,
+    waitingForAccuracy: false,
+  }
 }

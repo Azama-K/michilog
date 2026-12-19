@@ -183,7 +183,7 @@ function App() {
       {menuOpen ? (
         <aside className="mobile-menu-panel" aria-label="設定とデータ">
           <h2>設定とデータ</h2>
-          <p>通った区間はこの端末だけに保存されます。現在は道路への自動吸着をせず、GPSの軌跡をそのまま交通手段ごとの色で残します。</p>
+          <p>通った区間はこの端末だけに保存されます。誤差の大きいGPS点や停車中のふらつきは除いていますが、道路や線路への自動吸着はまだ行いません。</p>
           <p className="mobile-menu-note">
             背景地図の画像はOpenStreetMapから取得するため、地図に表示している範囲（記録中は現在地の周辺）が、OpenStreetMapの地図サーバーに通信元のIPアドレスとともに伝わります。GPSの記録データそのものは送信しません。
           </p>

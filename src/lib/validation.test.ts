@@ -130,7 +130,7 @@ describe('sanitizeActiveJourney', () => {
 
   it('keeps known fields and resets the live speed', () => {
     const parsed = { ...active, extra: true }
-    expect(sanitizeActiveJourney(parsed)).toEqual({ ...active, currentSpeedKmh: 0 })
+    expect(sanitizeActiveJourney(parsed)).toEqual({ ...active, currentSpeedKmh: 0, latestAccuracyMeters: null, waitingForAccuracy: false })
   })
 
   it('rejects invalid drafts', () => {

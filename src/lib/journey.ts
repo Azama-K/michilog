@@ -1,3 +1,4 @@
+import { FILTER_PROFILES, simplifyTrack } from './trackFilter'
 import type { ActiveJourney, Journey, JourneyMode, JourneySource } from '../types'
 
 export const createId = () =>
@@ -14,6 +15,8 @@ export const createActiveJourney = (mode: JourneyMode, source: JourneySource, no
   distanceMeters: 0,
   durationSeconds: 0,
   currentSpeedKmh: 0,
+  latestAccuracyMeters: null,
+  waitingForAccuracy: false,
 })
 
 const MODE_LABELS: Record<JourneyMode, string> = {
@@ -22,9 +25,15 @@ const MODE_LABELS: Record<JourneyMode, string> = {
   rail: '電車',
 }
 
-/** 記録中のデータを保存用の Journey に変換する。地点がなければ null。 */
+/** 線として残せる最小の地点数 */
+export const MIN_SAVED_POINTS = 2
+
+/**
+ * 記録中のデータを保存用の Journey に変換する。線にならない（地点が2つ未満）なら null。
+ * GPS記録は線の形を保ったまま点を間引いて保存する。距離は間引く前の値を使う。
+ */
 export function toJourney(active: ActiveJourney, endedAt: number): Journey | null {
-  if (active.points.length === 0) return null
+  if (active.points.length < MIN_SAVED_POINTS) return null
   const safeEnd = Math.max(endedAt, active.startedAt)
   const dateLabel = new Intl.DateTimeFormat('ja-JP', {
     month: 'numeric',
@@ -39,7 +48,9 @@ export function toJourney(active: ActiveJourney, endedAt: number): Journey | nul
     endedAt: new Date(safeEnd).toISOString(),
     distanceMeters: active.distanceMeters,
     durationSeconds: Math.max(active.durationSeconds, Math.floor((safeEnd - active.startedAt) / 1000)),
-    points: active.points,
+    points: active.source === 'gps'
+      ? simplifyTrack(active.points, FILTER_PROFILES[active.mode].simplifyToleranceMeters)
+      : active.points,
   }
 }
 

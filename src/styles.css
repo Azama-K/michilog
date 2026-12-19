@@ -388,6 +388,8 @@ a:focus-visible {
 
 .is-recording .record-button-icon { width: 22px; height: 22px; border: 6px solid currentColor; border-radius: 5px; }
 
+.recording-live-status.is-weak { background: rgba(122, 82, 0, 0.94); }
+
 .recording-live-status.is-warning {
   max-width: 100%;
   background: #fff7e0;
